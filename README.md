@@ -27,12 +27,13 @@ rule independently.
 
 Each output is JSON text, for use with `fromJSON()`.
 
-| Output         | Trusted                                                                                                  | Otherwise         |
-| -------------- | -------------------------------------------------------------------------------------------------------- | ----------------- |
-| `xcode-27`     | `["self-hosted","ARM64","studio-disposable","studio-macos-27","xcode-27.2","ios-simulator","visionos-simulator"]` | `"xcode-27"`      |
-| `macos-26`     | same labels with `studio-macos-26`                                                                            | `"macos-26"`      |
-| `macos-latest` | same labels with `studio-macos-26`                                                                            | `"macos-latest"`  |
-| `trusted`      | `true`                                                                                                   | `false`           |
+| Output         | Trusted                                                                                                         | Otherwise        |
+| -------------- | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `xcode-27`     | `["self-hosted","ARM64","studio-disposable","studio-macos-26","xcode-27.2","ios-simulator","visionos-simulator"]` | `"xcode-27"`     |
+| `macos-26`     | same labels                                                                                                     | `"macos-26"`     |
+| `macos-latest` | same labels                                                                                                     | `"macos-latest"` |
+| `macos-27`     | same labels with `studio-macos-27`                                                                              | `"xcode-27"`     |
+| `trusted`      | `true`                                                                                                          | `false`          |
 
 ### Usage
 
@@ -52,5 +53,11 @@ jobs:
 
 Only `xcode-27`, `macos-26` and `macos-latest` are routed. Other labels stay
 as they are. Keep cache keys on the logical label (`matrix.os`), not the routed
-value. Minerva guests have Xcode, simulators, git and macOS system tools only,
-so jobs that need Homebrew-installed tools stay on hosted runners.
+value.
+
+Both Minerva pools carry Xcode 27.2. Trusted `xcode-27`, `macos-26` and
+`macos-latest` jobs go to the macOS 26 pool, whose guests have Homebrew and the
+common CI tools (xcbeautify, swiftlint, jq, gh, xz, sentry-cli and others).
+`macos-27` is for jobs that need the macOS 27 OS itself; its guests have no
+Homebrew. `SwiftyLab/setup-swift` works there only for the Swift that ships with
+Xcode 27.2; route legs that ask for another Swift version to hosted runners.
