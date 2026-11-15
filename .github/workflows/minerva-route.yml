@@ -53,7 +53,7 @@ jobs:
           }
 
           commit_is_verified_and_owned() {
-            gh api "repos/$REPO/commits/$1" | jq -e --arg owner "$OWNER" '
+            timeout 30 gh api "repos/$REPO/commits/$1" | jq -e --arg owner "$OWNER" '
               .commit.verification.verified == true
               and .commit.verification.reason == "valid"
               and .author.login == $owner
@@ -82,7 +82,7 @@ jobs:
 
           {
             echo "trusted=$trusted"
-            echo "xcode-27=$(route xcode-27 macos-27 xcode-27.2)"
-            echo "macos-26=$(route macos-26 macos-26 xcode-27.2)"
-            echo "macos-latest=$(route macos-latest macos-26 xcode-27.2)"
+            echo "xcode-27=$(route xcode-27 studio-macos-27 xcode-27.2)"
+            echo "macos-26=$(route macos-26 studio-macos-26 xcode-27.2)"
+            echo "macos-latest=$(route macos-latest studio-macos-26 xcode-27.2)"
           } >> "$GITHUB_OUTPUT"

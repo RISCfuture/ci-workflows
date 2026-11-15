@@ -29,9 +29,9 @@ Each output is JSON text, for use with `fromJSON()`.
 
 | Output         | Trusted                                                                                                  | Otherwise         |
 | -------------- | -------------------------------------------------------------------------------------------------------- | ----------------- |
-| `xcode-27`     | `["self-hosted","ARM64","studio-disposable","macos-27","xcode-27.2","ios-simulator","visionos-simulator"]` | `"xcode-27"`      |
-| `macos-26`     | same labels with `macos-26`                                                                              | `"macos-26"`      |
-| `macos-latest` | same labels with `macos-26`                                                                              | `"macos-latest"`  |
+| `xcode-27`     | `["self-hosted","ARM64","studio-disposable","studio-macos-27","xcode-27.2","ios-simulator","visionos-simulator"]` | `"xcode-27"`      |
+| `macos-26`     | same labels with `studio-macos-26`                                                                            | `"macos-26"`      |
+| `macos-latest` | same labels with `studio-macos-26`                                                                            | `"macos-latest"`  |
 | `trusted`      | `true`                                                                                                   | `false`           |
 
 ### Usage
