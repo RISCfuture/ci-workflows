@@ -40,7 +40,7 @@ Each output is JSON text, for use with `fromJSON()`.
 ```yaml
 jobs:
   route:
-    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@1.0.0
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@1.1.0
     permissions:
       contents: read
   docs:
