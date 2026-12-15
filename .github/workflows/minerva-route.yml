@@ -13,7 +13,7 @@ on:
         description: runs-on value (JSON) for macos-latest jobs
         value: ${{ jobs.route.outputs.macos-latest }}
       macos-27:
-        description: runs-on value (JSON) for Xcode 27 jobs that need the macOS 27 OS and no Homebrew tools
+        description: runs-on value (JSON) for jobs that require macOS 27
         value: ${{ jobs.route.outputs.macos-27 }}
       trusted:
         description: '"true" when the run may use Minerva'
@@ -86,8 +86,8 @@ jobs:
 
           {
             echo "trusted=$trusted"
-            echo "xcode-27=$(route xcode-27 studio-macos-26 xcode-27.2)"
-            echo "macos-26=$(route macos-26 studio-macos-26 xcode-27.2)"
-            echo "macos-latest=$(route macos-latest studio-macos-26 xcode-27.2)"
-            echo "macos-27=$(route xcode-27 studio-macos-27 xcode-27.2)"
+            echo "xcode-27=$(route xcode-27 studio-macos-26 xcode-27.3)"
+            echo "macos-26=$(route macos-26 studio-macos-26 xcode-27.3)"
+            echo "macos-latest=$(route macos-latest studio-macos-26 xcode-27.3)"
+            echo "macos-27=$(route xcode-27 studio-macos-27 xcode-27.3)"
           } >> "$GITHUB_OUTPUT"
