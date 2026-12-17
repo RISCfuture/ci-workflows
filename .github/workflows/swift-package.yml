@@ -191,13 +191,20 @@ jobs:
   swiftlint:
     name: SwiftLint
     runs-on: ubuntu-latest
-    container: ghcr.io/realm/swiftlint:0.65.1
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
+      # .swiftlint.yml's parent_config is a gist URL that SwiftLint would fetch itself, failing
+      # the run when the gist is slow or unreachable. The runner fetches it with retries and
+      # points the config at the local copy; the SwiftLint image has no curl.
+      - name: Fetch the parent configuration
+        run: |
+          curl -fsSL --retry 3 --retry-delay 2 -o .swiftlint-parent.yml \
+            'https://gist.githubusercontent.com/RISCfuture/c57d132e5e0160a768df1625e20ae3b8/raw/.swiftlint.yml'
+          sed -i 's|^parent_config:.*|parent_config: .swiftlint-parent.yml|' .swiftlint.yml
       - name: Lint
-        run: swiftlint --strict
+        run: docker run --rm -v "$PWD:$PWD" -w "$PWD" ghcr.io/realm/swiftlint:0.65.1 --strict
 
   swift-format:
     name: swift-format
