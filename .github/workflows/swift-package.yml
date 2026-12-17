@@ -16,6 +16,10 @@ on:
         description: "`test` to build and test on Linux, `build` to build only, `none` to skip Linux."
         type: string
         default: test
+      linux-minimum-swift:
+        description: Oldest Swift (such as `6.3`) to run on Linux, when Linux needs a newer one than the tools-version.
+        type: string
+        default: ""
       linux-build-arguments:
         description: Extra arguments for `swift build` on Linux, such as `--target Foo`.
         type: string
@@ -55,6 +59,7 @@ jobs:
         id: matrix
         env:
           LINUX: ${{ inputs.linux }}
+          LINUX_MINIMUM: ${{ inputs.linux-minimum-swift }}
         run: |
           set -euo pipefail
 
@@ -69,8 +74,10 @@ jobs:
 
           # Xcode 27 legs take a minerva-route output: `xcode-27` runs on the macOS 26 pool,
           # `macos-27` on macOS 27 for packages that require it. Linux runs one container per
-          # toolchain on Ubuntu 24.04, and the newest toolchain on Ubuntu 26.04 as well.
-          legs=$(jq -c --argjson toolchains "$toolchains" --arg linux "$LINUX" '
+          # toolchain on Ubuntu 24.04 (from `linux-minimum-swift` up, when given), and the newest
+          # toolchain on Ubuntu 26.04 as well.
+          legs=$(jq -c --argjson toolchains "$toolchains" \
+            --arg linux "$LINUX" --arg linuxMinimum "${LINUX_MINIMUM:-0}" '
             def minor: split(".") | map(tonumber) | .[0:2];
 
             (.toolsVersion._version | minor) as $tools
@@ -93,7 +100,9 @@ jobs:
                 ],
                 linux: (
                   if $linux == "none" then []
-                  else [$supported[] | "swift:\(.swift)-noble"] + ["swift:\($supported[-1].swift)-resolute"]
+                  else
+                    [$supported[] | select((.swift | minor) >= ($linuxMinimum | minor)) | "swift:\(.swift)-noble"]
+                    + ["swift:\($supported[-1].swift)-resolute"]
                   end
                 )
               }

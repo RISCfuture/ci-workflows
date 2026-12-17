@@ -27,13 +27,13 @@ rule independently.
 
 Each output is JSON text, for use with `fromJSON()`.
 
-| Output         | Trusted                                                                                                         | Otherwise        |
-| -------------- | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Output         | Trusted                                                                                                           | Otherwise        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `xcode-27`     | `["self-hosted","ARM64","studio-disposable","studio-macos-26","xcode-27.3","ios-simulator","visionos-simulator"]` | `"xcode-27"`     |
-| `macos-26`     | same labels                                                                                                     | `"macos-26"`     |
-| `macos-latest` | same labels                                                                                                     | `"macos-latest"` |
-| `macos-27`     | same labels with `studio-macos-27`                                                                              | `"xcode-27"`     |
-| `trusted`      | `true`                                                                                                          | `false`          |
+| `macos-26`     | same labels                                                                                                       | `"macos-26"`     |
+| `macos-latest` | same labels                                                                                                       | `"macos-latest"` |
+| `macos-27`     | same labels with `studio-macos-27`                                                                                | `"xcode-27"`     |
+| `trusted`      | `true`                                                                                                            | `false`          |
 
 ### Usage
 
@@ -75,14 +75,15 @@ Xcode 27 legs are routed with `minerva-route`. The supported toolchains are
 listed once, in the `plan` job; `test/swift-package-legs.sh` checks the legs
 derived from fixture manifests.
 
-| Input                   | Default | Purpose                                                        |
-| ----------------------- | ------- | -------------------------------------------------------------- |
-| `tests`                 | `true`  | Run `swift test`; `false` builds only                          |
-| `linux`                 | `test`  | `test`, `build` (build only) or `none` (no Linux legs)         |
-| `linux-build-arguments` | `""`    | Extra `swift build` arguments on Linux, such as `--target Foo` |
-| `macos-setup`           | `""`    | Shell commands run on macOS before building                    |
-| `after-tests`           | `""`    | Shell commands run on both platforms after the tests           |
-| `swift-format-paths`    | `.`     | Paths `swift format lint` checks                               |
+| Input                   | Default | Purpose                                                             |
+| ----------------------- | ------- | ------------------------------------------------------------------- |
+| `tests`                 | `true`  | Run `swift test`; `false` builds only                               |
+| `linux`                 | `test`  | `test`, `build` (build only) or `none` (no Linux legs)              |
+| `linux-minimum-swift`   | `""`    | Oldest Swift on Linux, when it must be newer than the tools-version |
+| `linux-build-arguments` | `""`    | Extra `swift build` arguments on Linux, such as `--target Foo`      |
+| `macos-setup`           | `""`    | Shell commands run on macOS before building                         |
+| `after-tests`           | `""`    | Shell commands run on both platforms after the tests                |
+| `swift-format-paths`    | `.`     | Paths `swift format lint` checks                                    |
 
 ```yaml
 jobs:

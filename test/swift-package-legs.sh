@@ -8,17 +8,17 @@ workflow="$(dirname "$0")/../.github/workflows/swift-package.yml"
 script=$(yq -r '.jobs.plan.steps[] | select(.id == "matrix") | .run' "$workflow")
 failures=0
 
-# derive TOOLS MACOS LINUX: prints the step's outputs for a manifest with that tools-version and
+# derive TOOLS MACOS LINUX [LINUX_MINIMUM]: prints the step's outputs for a manifest with that tools-version and
 # minimum macOS ("" for a manifest that declares no macOS platform).
 derive() {
-  local tools=$1 macos=$2 linux=$3 temp
+  local tools=$1 macos=$2 linux=$3 linux_minimum=${4:-} temp
   temp=$(mktemp -d)
   jq -n --arg tools "$tools" --arg macos "$macos" '{
     toolsVersion: {_version: $tools},
     platforms: (if $macos == "" then [] else [{platformName: "macos", version: $macos}] end)
   }' > "$temp/package.json"
   local status=0
-  RUNNER_TEMP=$temp GITHUB_OUTPUT=$temp/output LINUX=$linux bash -c "$script" || status=$?
+  RUNNER_TEMP=$temp GITHUB_OUTPUT=$temp/output LINUX=$linux LINUX_MINIMUM=$linux_minimum bash -c "$script" || status=$?
   cat "$temp/output" 2> /dev/null || true
   rm -rf "$temp"
   return "$status"
@@ -65,6 +65,11 @@ expect "no macOS platform counts as the oldest macOS" \
 expect "linux none emits no Linux legs" \
   'linux=[]' \
   "$(derive 6.4.0 15.0 none | tail -1)"
+
+expect "linux-minimum-swift drops older Linux toolchains only" \
+  'macos=[{"os":"macos-26","xcode":"26.3","route":""},{"os":"macos-26","xcode":"26.6","route":""},{"os":"macos-26","xcode":"27","route":"xcode-27"}]
+linux=["swift:6.3-noble","swift:6.4-noble","swift:6.4-resolute"]' \
+  "$(derive 6.2.0 26.0 test 6.3)"
 
 if derive 6.5.0 15.0 test > /dev/null 2>&1; then
   echo "not ok - a tools-version newer than every toolchain fails"
