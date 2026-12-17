@@ -1,0 +1,72 @@
+name: Release
+
+# Cuts the GitHub release for an existing version tag. Nothing here builds or tests: tag a commit
+# CI has already passed.
+#
+# Notes come from the version's CHANGELOG.md section rather than `--generate-notes`. Work in these
+# repositories lands as direct commits as often as pull requests, so generated notes would describe
+# a fraction of the release.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to release, which is also its tag (no "v" prefix).
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  release:
+    name: Cut the GitHub release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: Render release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # This version's section only. The heading itself is dropped — the release page already
+          # carries the version — and the next `## ` heading ends the section, so an `[Unreleased]`
+          # block above it is never picked up. Matching is exact rather than a regex, so 1.2.0
+          # cannot match 1.2.01.
+          awk -v v="$VERSION" '
+            /^## / {
+              if (inside) exit
+              h = $0
+              sub(/^## +/, "", h); sub(/^\[/, "", h); sub(/\].*$/, "", h); sub(/ +-.*$/, "", h)
+              if (h == v) { inside = 1 }
+              next
+            }
+            inside { print }
+          ' CHANGELOG.md > release-notes.md
+
+          if [ ! -s release-notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $VERSION. Add one before tagging."
+            exit 1
+          fi
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          # A release for the tag can already exist — this job re-run, or one cut by hand. Updating
+          # it keeps a re-run idempotent instead of failing on the duplicate.
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$VERSION" \
+              --notes-file release-notes.md
+          else
+            gh release create "$VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$VERSION" \
+              --notes-file release-notes.md
+          fi

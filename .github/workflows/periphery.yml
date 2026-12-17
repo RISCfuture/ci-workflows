@@ -1,0 +1,57 @@
+name: Periphery
+
+# Scans a Swift package for unused code with Xcode 27. Pull requests from forks are skipped, since
+# they cannot read the caller's PERIPHERY_TOKEN. Without the token, the open-source Periphery runs
+# in place of Periphery Pro.
+
+on:
+  workflow_call:
+    inputs:
+      macos-setup:
+        description: Shell commands run before scanning, such as `brew install xz`.
+        type: string
+        default: ""
+    secrets:
+      PERIPHERY_TOKEN:
+        description: Periphery Pro license token.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  periphery:
+    name: Periphery
+    runs-on: xcode-27
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    env:
+      PERIPHERY_TOKEN: ${{ secrets.PERIPHERY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: "27"
+      - name: Cache SwiftPM build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            .build
+            ~/.cache/org.swift.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-periphery-xcode27-${{ hashFiles('Package.resolved') }}
+      - name: Set up
+        if: inputs.macos-setup != ''
+        env:
+          SETUP: ${{ inputs.macos-setup }}
+        run: bash -euo pipefail -c "$SETUP"
+      - name: Install Periphery
+        run: |
+          if [[ -n $PERIPHERY_TOKEN ]]; then
+            brew install periphery-pro/tap/periphery-cli
+          else
+            brew install periphery
+          fi
+      - name: Scan
+        run: periphery scan --strict -- --build-system native

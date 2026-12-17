@@ -1,0 +1,223 @@
+name: Swift package
+
+# Builds and tests a Swift package on macOS and Linux, and lints it. The legs come from the
+# package's own manifest: every supported toolchain that can read its tools-version, on every
+# runner that has an SDK for its minimum macOS. Adding or retiring a toolchain is an edit to the
+# `toolchains` list in the `plan` job.
+
+on:
+  workflow_call:
+    inputs:
+      tests:
+        description: Run `swift test` after building. False builds only.
+        type: boolean
+        default: true
+      linux:
+        description: "`test` to build and test on Linux, `build` to build only, `none` to skip Linux."
+        type: string
+        default: test
+      linux-build-arguments:
+        description: Extra arguments for `swift build` on Linux, such as `--target Foo`.
+        type: string
+        default: ""
+      macos-setup:
+        description: Shell commands run on macOS before building, such as `brew install xz`.
+        type: string
+        default: ""
+      after-tests:
+        description: Shell commands run on both platforms after the tests pass.
+        type: string
+        default: ""
+      swift-format-paths:
+        description: Paths `swift format lint` checks, separated by spaces.
+        type: string
+        default: "."
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan legs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      macos: ${{ steps.matrix.outputs.macos }}
+      linux: ${{ steps.matrix.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Read the manifest
+        run: |
+          docker run --rm -v "$PWD:/package" -w /package swift:6.4-noble \
+            swift package dump-package > "$RUNNER_TEMP/package.json"
+      - name: Derive legs
+        id: matrix
+        env:
+          LINUX: ${{ inputs.linux }}
+        run: |
+          set -euo pipefail
+
+          # Every toolchain CI supports: its Swift version, the Xcode that bundles it on macOS, and
+          # whether that Xcode is also installed on macos-15. Xcode 27 is the only one with the
+          # macOS 27 SDK.
+          toolchains='[
+            {"swift": "6.2", "xcode": "26.3", "macos-15": true},
+            {"swift": "6.3", "xcode": "26.6"},
+            {"swift": "6.4", "xcode": "27"}
+          ]'
+
+          # Xcode 27 legs take a minerva-route output: `xcode-27` runs on the macOS 26 pool,
+          # `macos-27` on macOS 27 for packages that require it. Linux runs one container per
+          # toolchain on Ubuntu 24.04, and the newest toolchain on Ubuntu 26.04 as well.
+          legs=$(jq -c --argjson toolchains "$toolchains" --arg linux "$LINUX" '
+            def minor: split(".") | map(tonumber) | .[0:2];
+
+            (.toolsVersion._version | minor) as $tools
+            | (first(.platforms[]? | select(.platformName == "macos") | .version | minor | .[0]) // 0) as $macos
+            | [$toolchains[] | select((.swift | minor) >= $tools)] as $supported
+            | if $supported == [] then
+                error("no supported toolchain reads tools-version \($tools | map(tostring) | join("."))")
+              else . end
+            | {
+                macos: [
+                  $supported[]
+                  | if .xcode == "27" then
+                      if $macos >= 27 then {os: "macos-27", xcode, route: "macos-27"}
+                      else {os: "macos-26", xcode, route: "xcode-27"} end
+                    elif $macos >= 27 then empty
+                    else
+                      {os: "macos-26", xcode, route: ""},
+                      (select(.["macos-15"] and $macos <= 15) | {os: "macos-15", xcode, route: ""})
+                    end
+                ],
+                linux: (
+                  if $linux == "none" then []
+                  else [$supported[] | "swift:\(.swift)-noble"] + ["swift:\($supported[-1].swift)-resolute"]
+                  end
+                )
+              }
+          ' "$RUNNER_TEMP/package.json")
+
+          {
+            echo "macos=$(jq -c .macos <<< "$legs")"
+            echo "linux=$(jq -c .linux <<< "$legs")"
+          } >> "$GITHUB_OUTPUT"
+
+  route:
+    uses: RISCfuture/ci-workflows/.github/workflows/minerva-route.yml@1.2.0
+    permissions:
+      contents: read
+
+  macos:
+    name: Build and Test (${{ matrix.os }}, Xcode ${{ matrix.xcode }})
+    needs: [plan, route]
+    if: needs.plan.outputs.macos != '[]'
+    runs-on: ${{ matrix.route != '' && fromJSON(needs.route.outputs[matrix.route]) || matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.macos) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
+        with:
+          xcode-version: ${{ matrix.xcode }}
+      - name: Cache SwiftPM build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            .build
+            ~/.cache/org.swift.swiftpm
+            ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ matrix.os }}-xcode${{ matrix.xcode }}-${{ hashFiles('Package.resolved') }}
+      - name: Set up
+        if: inputs.macos-setup != ''
+        env:
+          SETUP: ${{ inputs.macos-setup }}
+        run: bash -euo pipefail -c "$SETUP"
+      - name: Build
+        run: swift build -v
+      - name: Test
+        if: inputs.tests
+        run: swift test -v
+      - name: After tests
+        if: inputs.after-tests != ''
+        env:
+          AFTER_TESTS: ${{ inputs.after-tests }}
+        run: bash -euo pipefail -c "$AFTER_TESTS"
+
+  linux:
+    name: Build and Test (${{ matrix.image }})
+    needs: plan
+    if: inputs.linux != 'none'
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.plan.outputs.linux) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Cache SwiftPM build products
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            .build
+            ~/.cache/org.swift.swiftpm
+          key: swiftpm-${{ matrix.image }}-${{ hashFiles('Package.resolved') }}
+      - name: Build
+        env:
+          BUILD_ARGUMENTS: ${{ inputs.linux-build-arguments }}
+        run: |
+          read -ra arguments <<< "$BUILD_ARGUMENTS"
+          swift build -v "${arguments[@]}"
+      - name: Test
+        if: inputs.tests && inputs.linux == 'test'
+        run: swift test -v
+      - name: After tests
+        if: inputs.tests && inputs.linux == 'test' && inputs.after-tests != ''
+        env:
+          AFTER_TESTS: ${{ inputs.after-tests }}
+        run: bash -euo pipefail -c "$AFTER_TESTS"
+
+  swiftlint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Lint
+        run: swiftlint --strict
+
+  swift-format:
+    name: swift-format
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Fetch the shared configuration
+        run: |
+          apt-get update && apt-get install -y wget
+          wget -O .swift-format \
+            https://gist.githubusercontent.com/RISCfuture/e0c21afb7bd80a88d128a42bf40d2ecd/raw/.swift-format
+      - name: Lint
+        env:
+          FORMAT_PATHS: ${{ inputs.swift-format-paths }}
+        run: |
+          read -ra paths <<< "$FORMAT_PATHS"
+          swift format lint --strict -r "${paths[@]}"

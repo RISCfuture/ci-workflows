@@ -16,3 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: docker://rhysd/actionlint:1.7.12
+
+  swift-package-legs:
+    name: swift-package legs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Test leg derivation
+        run: test/swift-package-legs.sh
