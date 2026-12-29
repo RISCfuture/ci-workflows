@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "at": "2026-12-29T00:06:03.416Z",
+  "unread": [
+    "CI"
+  ],
+  "projects": [
+    {
+      "name": "Aviation MCP",
+      "state": "down",
+      "why": "Check failing",
+      "url": "https://app.checklyhq.com/checks/3e820490-3aab-41ec-9d6f-3cbf77d9b389"
+    },
+    {
+      "name": "SF50 TOLD",
+      "state": "error",
+      "why": "App errors",
+      "url": "https://timcodes.sentry.io/issues/SF50-TOLD-33"
+    },
+    {
+      "name": "FlyWeight",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/FlyWeight-org/Frontend"
+    },
+    {
+      "name": "Raccoon Bets",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/Raccoon-Bets/raccoonbets-frontend"
+    },
+    {
+      "name": "FlightBot",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/FlightBot"
+    },
+    {
+      "name": "CTA Helper",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/CTA-Helper/iOS"
+    },
+    {
+      "name": "IP Inbound",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/IP-Inbound"
+    },
+    {
+      "name": "FART",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/FART"
+    },
+    {
+      "name": "SubTrack",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/SubTrack"
+    },
+    {
+      "name": "Zephyr",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/Zephyr"
+    },
+    {
+      "name": "LogTen Asst",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/LogTen-Assistant"
+    },
+    {
+      "name": "HSK Hanzi",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/HSK-Hanzi/iOS"
+    },
+    {
+      "name": "SpamWise",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/SpamWise"
+    },
+    {
+      "name": "Fourtiles",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/Fourtiles/GameGenerator"
+    },
+    {
+      "name": "NOTAMs",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/notams"
+    },
+    {
+      "name": "Websites",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/tim.codes"
+    },
+    {
+      "name": "Swift libs",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/SwiftMETAR"
+    },
+    {
+      "name": "Gems + tools",
+      "state": "ok",
+      "why": "",
+      "url": "https://github.com/RISCfuture/url_validation"
+    }
+  ]
+}
