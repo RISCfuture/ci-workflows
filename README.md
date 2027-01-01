@@ -12,7 +12,7 @@ and needs no checkout.
 
 A run is trusted, and routed to Minerva, only when all of these hold:
 
-- The event is `push`, `pull_request` or `workflow_dispatch`.
+- The event is `push`, `pull_request`, `schedule` or `workflow_dispatch`.
 - For `pull_request`, the head repository is the repository itself (no forks).
 - `github.actor` and `github.triggering_actor` are `RISCfuture`.
 - The commit (the PR head SHA for `pull_request`, else `github.sha`) has

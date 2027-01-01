@@ -50,7 +50,7 @@ jobs:
 
           commit_sha() {
             case "$EVENT_NAME" in
-              push | workflow_dispatch) echo "$PUSH_SHA" ;;
+              push | schedule | workflow_dispatch) echo "$PUSH_SHA" ;;
               pull_request) [[ $PR_HEAD_REPO == "$REPO" ]] && echo "$PR_HEAD_SHA" ;;
               *) return 1 ;;
             esac
